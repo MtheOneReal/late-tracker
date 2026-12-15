@@ -25,6 +25,7 @@ const I = {
   home: '<path d="M3 11 12 4l9 7v8a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/>',
   cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',
   stats: '<path d="M6 20v-7M12 20V4M18 20v-11"/>',
+  pie: '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.5A9 9 0 0 1 20.5 8H16z"/>',
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 8v4l3 2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   gear: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>',
@@ -109,6 +110,15 @@ function ring(rank, t, round) {
   <div class="ring-mid"><span>In the pot</span><strong>${money(t.pot)}</strong><em>Round ${round.no} · ${times(t.lates)} late</em></div></div>`;
 }
 
+function bars(rank, t, round) {
+  const parts = rank.filter((x) => x.pot > 0).sort((a, b) => b.pot - a.pot), max = parts[0]?.pot || 1;
+  return `<div class="colchart"><div class="col-head"><span>In the pot</span><strong>${money(t.pot)}</strong><em>Round ${round.no} · ${times(t.lates)} late</em></div>
+  ${parts.length ? `<div class="colwrap" tabindex="0" role="group" aria-label="Money in the pot by person">${parts.map((x) => `<div class="colx"><div><b>${money(x.pot).replace('.00', '')}</b><u style="height:calc((100% - 26px) * ${x.pot / max});background:${grad(x.p.color, 0)}"></u></div><span>${esc(firstName(x.p))}</span></div>`).join('')}</div>` : '<div class="colwrap none"><p>No money in the pot yet.</p></div>'}</div>`;
+}
+// Ring or bars: each viewer's own choice, kept on their device.
+let chart = 'ring'; try { chart = localStorage.getItem('lt-chart') === 'bars' ? 'bars' : 'ring'; } catch { /* storage off: start with the ring */ }
+const chartSwitch = () => `<div class="chart-top"><h2>Who paid</h2><div class="switch" role="group" aria-label="Chart type">${[['ring', 'pie', 'Ring chart'], ['bars', 'stats', 'Bar chart']].map(([k, i, l]) => `<button data-act="chart" data-k="${k}" aria-pressed="${chart === k}" aria-label="${l}" title="${l}">${ic(i)}</button>`).join('')}</div></div>`;
+
 /* ---------- app colour ---------- */
 const ACCENTS = { '#6B4DE0': '#9A4FDE', '#C22E73': '#E0487F', '#3D5BC9': '#6B4DE0', '#0F7FA8': '#3D5BC9', '#12806A': '#2E8F4E', '#4B7F1E': '#12806A', '#B4540F': '#C22E73', '#C73A3A': '#C2410C', '#8A3DB8': '#C22E73', '#4C5B7A': '#6C7BA3' };
 // Dark and middle colours get white text, light colours get dark text, so buttons stay readable.
@@ -148,7 +158,7 @@ function home() {
   return `<header class="top home-top"><span class="logo">${ic('wait')}</span><span class="hello"><small>${greet()}</small><b>${esc(cfg().team)}</b></span><button class="round-btn" data-act="tab" data-tab="settings" aria-label="Settings">${ic('gear')}</button></header>
   ${week()}
   <div class="cols"><div>
-    ${ring(rank, t, r)}
+    ${chartSwitch()}${chart === 'bars' ? bars(rank, t, r) : ring(rank, t, r)}
     <div class="mini"><span><small>Collected</small><b>${money(t.earned)}</b></span><span><small>Used for food</small><b>${money(t.used)}</b></span><span><small>Not paid</small><b class="${t.unpaid ? 'red' : ''}">${money(t.unpaid)}</b></span></div>
   </div><div>
     <div class="cards">
@@ -288,6 +298,7 @@ const A = {
   goday: (d) => { S.day = d.day; S.month = d.day.slice(0, 7); A.tab({ tab: 'calendar' }); },
   day: (d) => { S.day = d.day; render(); },
   month: (d) => { const x = R.parse(S.month + '-01'); x.setUTCMonth(x.getUTCMonth() + +d.n); S.month = R.iso(x).slice(0, 7); render(); },
+  chart: (d) => { chart = d.k; try { localStorage.setItem('lt-chart', chart); } catch { /* not remembered */ } render(); $(`[data-act=chart][data-k=${chart}]`)?.focus({ preventScroll: true }); },
   range: (d) => { S.range = d.k; render(); },
   round: (d) => { S.openRound = d.id || null; render(); scrollTo(0, 0); },
   close: closeSheet,

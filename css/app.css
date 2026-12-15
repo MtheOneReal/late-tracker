@@ -47,6 +47,12 @@ main { max-width: 480px; margin: 0 auto; padding: calc(14px + env(safe-area-inse
 .ring-mid span { font-size: 15px; }
 .ring-mid strong { font-size: 42px; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
 .ring-mid em { font-style: normal; font-size: 13px; background: #F3DDFA; border-radius: 99px; padding: 4px 12px; margin-top: 6px; }
+.chart-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; } .chart-top h2 { margin: 0; }
+.switch { display: flex; background: var(--soft); border-radius: 99px; padding: 4px; } .switch button { width: 46px; height: 40px; border-radius: 99px; display: grid; place-items: center; color: var(--mute); } .switch button:hover { background: #E7E7EC; } .switch [aria-pressed=true], .switch [aria-pressed=true]:hover { background: var(--accent); color: var(--on-accent); }
+.colchart { width: min(100%, 380px); margin: 0 auto; aspect-ratio: 1; display: flex; flex-direction: column; }
+.col-head { display: grid; justify-items: center; } .col-head span { font-size: 15px; } .col-head strong { font-size: 42px; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; } .col-head em { font-style: normal; font-size: 13px; background: #F3DDFA; border-radius: 99px; padding: 4px 12px; margin-top: 4px; }
+.colwrap { flex: 1; min-height: 0; display: flex; gap: 8px; margin-top: 14px; overflow-x: auto; } .colwrap.none { align-items: center; justify-content: center; color: var(--mute); }
+.colx { flex: 1 0 64px; gap: 4px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; } .colx > div { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; } .colx u { width: min(46px, 80%); min-height: 10px; border-radius: 14px; flex: none; } .colx b { font-size: 15px; font-weight: 650; } .colx span { font-size: 13px; white-space: nowrap; padding-top: 4px; }
 .mini { display: grid; grid-template-columns: repeat(3, 1fr); margin: 10px 0 18px; background: var(--soft); border-radius: 20px; padding: 14px 4px; text-align: center; }
 .mini > span { display: grid; } .mini b { font-size: 18px; font-weight: 650; }
 .mini.flat { margin: 0; background: #fff; }
