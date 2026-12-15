@@ -9,4 +9,4 @@ export const firebaseConfig = {
   appId: "1:989329029246:web:3c46fe98ee7ed18fddc02f"
 };
 // The owner's User UID (Firebase > Authentication > Users). Must match firestore.rules.
-export const OWNER_UID = "PASTE_HERE";
+export const OWNER_UID = "6Y2Eb7zOUBcEp0MAyk8iDy234rU2";
