@@ -83,7 +83,7 @@ function payTag(e) {
 function row(e, withDate = true) {
   const p = person(e.personId);
   const dbl = e.status !== 'paid' && e.custom == null && amt(e) > R.fineFor(e.step);
-  const inner = `${avatar(p)}<span class="row-main"><b>${esc(p.name)}</b><small>${withDate ? dayShort(e.date) + ' · ' : ''}${e.half === 'am' ? 'Morning' : 'Afternoon'} ${R.bandLabel(e.half, e.step)}</small>${e.note ? `<small class="note">${esc(e.note)}</small>` : ''}</span><span class="row-end"><b>${money(amt(e))}</b>${payTag(e)}${dbl ? `<small>was ${money(R.fineFor(e.step))}</small>` : ''}</span>`;
+  const inner = `${avatar(p)}<span class="row-main"><b>${esc(p.name)}</b><small>${withDate ? dayShort(e.date) + ' · ' : ''}${e.half === 'am' ? 'Morning' : 'Afternoon'} ${R.bandLabel(e.half, e.step)}</small>${e.note ? `<small class="note">${esc(e.note)}</small>` : ''}</span><span class="row-end"><b>${money(amt(e))}</b>${payTag(e)}${dbl ? `<small>${money(R.fineFor(e.step))} × ${amt(e) / R.fineFor(e.step)} days</small>` : ''}</span>`;
   return S.owner ? `<button class="row" data-act="edit" data-id="${e.id}" aria-label="Edit ${esc(p.name)}, ${dayShort(e.date)}">${inner}</button>` : `<div class="row">${inner}</div>`;
 }
 const rows = (list, empty, d) => (list.length ? `<div class="list">${list.map((e) => row(e, d)).join('')}</div>` : `<p class="empty">${empty}</p>`);
@@ -168,7 +168,7 @@ function home() {
       <button class="card lilac" data-act="tab" data-tab="calendar"><span>Late today</span><b>${S.entries.filter((e) => e.date === R.today()).length || 'Nobody'}</b><small>${dayShort(R.today())}</small><i>${ic('sun')}</i></button>
     </div>
     ${S.owner ? `<button class="banner" data-act="meal"><span><b>Time to eat together?</b><small>Use the ${money(t.pot)} and start a new round</small></span><i>${ic('food')}</i></button>` : ''}
-    ${owe.length ? `<h2>Not paid yet</h2><p class="hint">${ic('info')}Doubles every working day until paid</p>${rows(owe)}` : ''}
+    ${owe.length ? `<h2>Not paid yet</h2><p class="hint">${ic('info')}The same fine is added every working day until paid</p>${rows(owe)}` : ''}
     <h2>Latest</h2>${rows(list.filter((e) => e.status === 'paid').sort(newest).slice(0, 5), 'No paid fines in this round yet.')}
   </div></div>`;
 }
@@ -187,7 +187,7 @@ function calendar() {
   return `${head('Calendar')}<div class="cols"><div><section class="panel"><div class="cal-head"><button class="round-btn sm" data-act="month" data-n="-1" aria-label="Previous month">${ic('prev')}</button><b>${fmt(first, { month: 'long', year: 'numeric' })}</b><button class="round-btn sm" data-act="month" data-n="1" aria-label="Next month">${ic('next')}</button></div>
   <div class="grid">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span class="dn">${d}</span>`).join('')}${cells}</div></section>
   <div class="legend">${[...ppl].map((id) => `<span><u style="background:${esc(person(id).color)}"></u>${esc(firstName(person(id)))}</span>`).join('')}<span><u class="dash"></u>Day off</span></div></div>
-  <div><h2>${dayLong(S.day)}</h2>${off ? '<p class="hint">Day off: unpaid fines don’t double on this day.</p>' : ''}${rows(list, S.day > t ? 'This day hasn’t happened yet.' : 'Nobody was late.', false)}
+  <div><h2>${dayLong(S.day)}</h2>${off ? '<p class="hint">Day off: nothing is added to unpaid fines on this day.</p>' : ''}${rows(list, S.day > t ? 'This day hasn’t happened yet.' : 'Nobody was late.', false)}
   ${S.owner ? `<div class="btns">${S.day <= t ? `<button class="btn dark" data-act="add" data-day="${S.day}">${ic('plus')}Add late</button>` : ''}${weekday ? `<button class="btn" data-act="dayoff">${off ? 'Make it a working day' : 'Mark as day off'}</button>` : ''}</div>` : ''}</div></div>`;
 }
 
@@ -220,10 +220,10 @@ function history() {
 const DAYN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 function settings() {
   const c = cfg(), item = (act, icon, bg, fg, t, s) => `<button class="set" data-act="${act}"><i style="background:${bg};color:${fg}">${ic(icon)}</i><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></button>`;
-  const rules = `<section class="panel"><h2>Fine rules</h2><table><thead><tr><th>Morning</th><th>Afternoon</th><th>Fine</th></tr></thead><tbody>${[0, 1, 2, 3, 4, 5, 6].map((s) => `<tr><td>${R.bandLabel('am', s)}</td><td>${R.bandLabel('pm', s)}</td><td><b>${money(R.fineFor(s))}</b></td></tr>`).join('')}</tbody></table><p class="hint">${ic('info')}Not paid the same day? It doubles every working day.</p></section>`;
+  const rules = `<section class="panel"><h2>Fine rules</h2><table><thead><tr><th>Morning</th><th>Afternoon</th><th>Fine</th></tr></thead><tbody>${[0, 1, 2, 3, 4, 5, 6].map((s) => `<tr><td>${R.bandLabel('am', s)}</td><td>${R.bandLabel('pm', s)}</td><td><b>${money(R.fineFor(s))}</b></td></tr>`).join('')}</tbody></table><p class="hint">${ic('info')}Not paid the same day? The same fine is added every working day. For example, $4 becomes $8, then $12.</p></section>`;
   if (!S.owner) return `${head('Settings')}<div class="cols"><div>${rules}</div><div><section class="panel"><h2>Owner</h2>${item('signin', 'lock', '#E3E9FF', '#3D5BC9', 'Owner sign in', 'Only the owner can add or change lates')}</section></div></div>`;
   return `${head('Settings')}<div class="cols"><div><section class="panel"><h2>Team</h2>${[...S.people].sort((a, b) => !!a.hidden - !!b.hidden || a.name.localeCompare(b.name)).map((p) => `<button class="set ${p.hidden ? 'dim' : ''}" data-act="person" data-id="${p.id}">${avatar(p)}<span><b>${esc(p.name)}</b>${p.hidden ? '<small>Not on the team now</small>' : ''}</span>${ic('edit')}</button>`).join('')}${item('person', 'plus', '#FFE1EE', '#C22E73', 'Add a person')}</section>
-  <section class="panel"><h2>Working days</h2><div class="chips seven">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button class="chip" data-act="workday" data-d="${d}" aria-pressed="${c.workdays.includes(d)}">${DAYN[d]}</button>`).join('')}</div><p class="hint">${ic('info')}Unpaid fines double only on these days. For a holiday, open the Calendar, tap the day and choose “Mark as day off”.</p></section>${accentPanel()}</div>
+  <section class="panel"><h2>Working days</h2><div class="chips seven">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button class="chip" data-act="workday" data-d="${d}" aria-pressed="${c.workdays.includes(d)}">${DAYN[d]}</button>`).join('')}</div><p class="hint">${ic('info')}Unpaid fines grow only on these days. For a holiday, open the Calendar, tap the day and choose “Mark as day off”.</p></section>${accentPanel()}</div>
   <div>${rules}<section class="panel"><h2>Data</h2>${item('backup', 'down', '#DDF3E6', '#1F7A4C', 'Download backup', 'Everything, in one file')}${item('restore', 'up', '#E3E9FF', '#3D5BC9', 'Load a backup', 'Adds the file’s data to the app')}${item('signout', 'lock', '#F0F0F3', '#555', 'Sign out')}</section></div></div>`;
 }
 
@@ -263,7 +263,7 @@ function entrySheet() {
   <h3>Payment</h3><div class="chips three">${[['bank', 'Bank', 'bank'], ['cash', 'Cash', 'cash'], ['unpaid', 'Not paid', 'wait']].map(([k, l, i]) => chip('f-pay', k, k === 'unpaid' ? e.status !== 'paid' : e.status === 'paid' && e.method === k, ic(i) + l, k)).join('')}</div>
   ${e.status === 'paid' ? `${e.method ? '' : '<p class="hint">Paid, but bank or cash wasn’t noted. Tap one to add it.</p>'}<div class="two"><label>Paid on<input type="date" data-in="paidDate" min="${e.date}" max="${t}" value="${e.paidDate}"></label><button class="chip" data-act="f-used" aria-pressed="${!!e.used}">${ic('food')}Already used for food</button></div>` : ''}
   <label>Note (optional)<input type="text" data-in="note" maxlength="140" value="${esc(e.note)}" placeholder="Anything to remember"></label>
-  <div class="due"><span><small>${e.status === 'paid' ? 'Fine paid' : 'Fine to pay'}</small>${F.editAmt ? `<input type="number" inputmode="decimal" min="0" step="0.5" data-in="custom" aria-label="Fine amount in dollars" value="${a}">` : `<strong>${money(a)}</strong>`}${ready && e.custom == null && a > base ? `<small>${money(base)}, doubled ${times(Math.log2(a / base))}</small>` : ''}${e.custom != null ? '<small>Amount set by you</small>' : ''}</span>${F.editAmt || e.custom != null ? '<button class="link" data-act="f-auto">Use the rule</button>' : ready ? '<button class="link" data-act="f-amt">Change amount</button>' : ''}</div>
+  <div class="due"><span><small>${e.status === 'paid' ? 'Fine paid' : 'Fine to pay'}</small>${F.editAmt ? `<input type="number" inputmode="decimal" min="0" step="0.5" data-in="custom" aria-label="Fine amount in dollars" value="${a}">` : `<strong>${money(a)}</strong>`}${ready && e.custom == null && a > base ? `<small>${money(base)} × ${a / base} working days</small>` : ''}${e.custom != null ? '<small>Amount set by you</small>' : ''}</span>${F.editAmt || e.custom != null ? '<button class="link" data-act="f-auto">Use the rule</button>' : ready ? '<button class="link" data-act="f-amt">Change amount</button>' : ''}</div>
   <div class="btns">${F.id ? `<button class="btn danger" data-act="del-entry">${ic('trash')}Delete</button>` : ''}<button class="btn dark wide" data-act="save-entry">${F.id ? 'Save changes' : 'Save late'}</button></div>`;
 }
 function personSheet() {
@@ -278,7 +278,7 @@ function mealSheet() {
   return `<div class="due"><span><small>In the pot</small><strong>${money(t.pot)}</strong></span>${t.unpaid ? `<span><small>Not paid</small><strong class="red">${money(t.unpaid)}</strong></span>` : ''}</div>
   <label>What will you eat?<input type="text" data-in="meal" maxlength="60" value="${esc(F.meal)}" placeholder="For example, BBQ"></label>
   <div class="two"><label>Day<input type="date" data-in="endDate" min="${r.startDate}" max="${R.today()}" value="${F.endDate}"></label><label>Meal cost (optional)<input type="number" inputmode="decimal" min="0" step="0.01" data-in="cost" value="${esc(F.cost)}" placeholder="0.00"></label></div>
-  <p class="hint">${ic('info')}Round ${r.no} moves to History with all its lates. Round ${r.no + 1} starts at $0 for everyone.</p>${t.unpaid ? `<p class="err">${money(t.unpaid)} is still not paid. It will stay in Round ${r.no} and stop doubling.</p>` : ''}
+  <p class="hint">${ic('info')}Round ${r.no} moves to History with all its lates. Round ${r.no + 1} starts at $0 for everyone.</p>${t.unpaid ? `<p class="err">${money(t.unpaid)} is still not paid. It will stay in Round ${r.no} and stop growing.</p>` : ''}
   <div class="btns"><button class="btn dark wide" data-act="end-round">Finish Round ${r.no}</button></div>`;
 }
 const signSheet = () => `<form data-form="signin"><label>Email<input type="email" name="email" autocomplete="username" required></label><label>Password<input type="password" name="pw" autocomplete="current-password" required></label><div class="btns"><button type="button" class="btn" data-act="reset-pw">Forgot password</button><button class="btn dark wide">Sign in</button></div></form>`;
@@ -382,7 +382,7 @@ document.addEventListener('keydown', (ev) => {
   if (!F) return; if (ev.key === 'Escape') return closeSheet();
   if (ev.key === 'Tab') { const f = [...document.querySelectorAll('#sheet .sheet button, #sheet .sheet input')]; if (ev.shiftKey && document.activeElement === f[0]) { ev.preventDefault(); f.at(-1).focus(); } else if (!ev.shiftKey && document.activeElement === f.at(-1)) { ev.preventDefault(); f[0].focus(); } }
 });
-let shownDay = R.today(); // unpaid fines double overnight, so refresh when the day changes
+let shownDay = R.today(); // unpaid fines grow overnight, so refresh when the day changes
 document.addEventListener('visibilitychange', () => { if (!document.hidden && R.today() !== shownDay) { shownDay = S.day = R.today(); S.month = shownDay.slice(0, 7); render(); } });
 
 const slow = setTimeout(() => { if (!COLS.every((c) => S[c])) { S.error ||= 'read'; render(); } }, 12000);

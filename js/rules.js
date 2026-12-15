@@ -28,13 +28,13 @@ export function bandAt(min) {
 
 export const isWorkday = (s, cfg) => cfg.workdays.includes(parse(s).getUTCDay()) && !cfg.daysOff.includes(s);
 
-// How many times the fine has doubled: once for each working day after the late day.
-export function doublings(date, until, cfg) {
+// Working days the fine has stayed unpaid after the late day.
+export function daysUnpaid(date, until, cfg) {
   let n = 0;
   for (let d = addDays(date, 1); d <= until; d = addDays(d, 1)) if (isWorkday(d, cfg)) n++;
   return n;
 }
-export const amountOn = (e, until, cfg) => fineFor(e.step) * 2 ** doublings(e.date, until, cfg);
+export const amountOn = (e, until, cfg) => fineFor(e.step) * (1 + daysUnpaid(e.date, until, cfg)); // the same fine is added each working day;
 
 // What an entry is worth now. Paid fines are frozen. Unpaid fines stop growing when their round ends.
 export function amountOf(e, round, cfg, now = today()) {
