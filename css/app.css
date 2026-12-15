@@ -103,7 +103,11 @@ table { width: 100%; border-collapse: collapse; font-size: 15px; } th { text-ali
 
 nav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-around; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
 nav button { flex: 1; max-width: 96px; display: grid; justify-items: center; gap: 3px; font-size: 13px; color: var(--mute); min-height: 46px; align-content: center; } nav .ic { width: 23px; height: 23px; }
-nav [aria-current] { color: var(--ink); font-weight: 700; } nav [aria-current] .ic { fill: var(--ink); } nav [aria-current]:not(:first-child) .ic { fill: none; stroke-width: 2.4; }
+nav [aria-current] { color: var(--ink); font-weight: 700; }
+/* Each menu has its own colour: pastel circle, matching line icon; the open page is the solid colour */
+nav i { --c: #C22E73; --p: #FFE1EE; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--p); color: var(--c); flex: none; } nav i .ic { width: 20px; height: 20px; }
+nav .nav-calendar { --c: #3D5BC9; --p: #E0E8FF; } nav .nav-stats { --c: #B4540F; --p: #FFE4CF; } nav .nav-history { --c: #8A3DB8; --p: #F0DFFC; }
+nav [aria-current] i { background: var(--c); color: #fff; }
 nav .fab { width: 62px; height: 62px; flex: none; border-radius: 50%; background: var(--dark); color: #fff; margin-top: -34px; box-shadow: 0 8px 20px rgb(18 17 28 / .28); } nav .fab span { display: none; } nav .fab .ic { width: 27px; height: 27px; }
 
 .veil { position: fixed; inset: 0; background: rgb(18 17 28 / .42); z-index: 10; }
@@ -135,8 +139,8 @@ input:not([type=color]) { width: 100%; min-height: 48px; border: 1.5px solid #D9
   #app > .loading { grid-column: 1 / -1; }
   main { order: 2; max-width: none; margin: 0; padding: 26px 32px 40px; }
   nav { position: sticky; top: 28px; order: 1; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 6px; align-self: start; padding: 30px 16px; background: none; border: 0; }
-  nav button { flex: none; max-width: none; display: flex; align-items: center; justify-content: flex-start; gap: 12px; font-size: 16px; padding: 0 16px; min-height: 50px; border-radius: 99px; } nav button:hover, nav [aria-current] { background: var(--soft); }
-  nav .fab { order: -1; width: auto; height: 54px; margin: 0 0 12px; border-radius: 99px; } nav .fab:hover { background: #2B2940; } nav .fab span { display: inline; font-weight: 650; }
+  nav button { flex: none; max-width: none; display: flex; align-items: center; justify-content: flex-start; gap: 12px; font-size: 16px; padding: 0 8px; min-height: 52px; border-radius: 99px; } nav button:hover, nav [aria-current] { background: var(--soft); }
+  nav .fab { order: -1; width: auto; height: 54px; padding: 0 16px; margin: 0 0 12px; border-radius: 99px; } nav .fab:hover { background: #2B2940; } nav .fab span { display: inline; font-weight: 650; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; } .cols > div > h2:first-child { margin-top: 4px; }
   .week { max-width: 620px; } .home-top { margin-bottom: 18px; } .ring { width: min(100%, 380px); }
   .rounds { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } .seg { max-width: 420px; }

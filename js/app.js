@@ -200,7 +200,7 @@ function render() {
     el.innerHTML = `<p class="loading">${S.error === 'setup' ? 'Almost ready. The database isn’t connected yet.' : 'Can’t reach the database. Check your internet, then open the app again.'}</p>`; return;
   }
   if (!COLS.every((c) => S[c])) return;
-  const nav = (k, i, l) => `<button data-act="tab" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></button>`;
+  const nav = (k, i, l) => `<button data-act="tab" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}><i class="nav-${k}">${ic(i)}</i><span>${l}</span></button>`;
   el.className = S.owner ? 'is-owner' : '';
   el.innerHTML = `<main>${{ home, calendar, stats, history, settings }[S.tab]()}</main><nav>${nav('home', 'home', 'Home')}${nav('calendar', 'cal', 'Calendar')}${S.owner ? `<button class="fab" data-act="add" aria-label="Add late">${ic('plus')}<span>Add late</span></button>` : ''}${nav('stats', 'stats', 'Stats')}${nav('history', 'history', 'History')}</nav>`;
 }
