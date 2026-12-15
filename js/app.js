@@ -131,6 +131,8 @@ const accentGrad = (hex) => { const x = accentSet(hex); return `linear-gradient(
 function applyAccent(hex) {
   const x = accentSet(hex), st = document.documentElement.style;
   st.setProperty('--accent', x.from); st.setProperty('--accent-grad', accentGrad(hex)); st.setProperty('--on-accent', x.ink);
+  let ink = safe(hex); while (lum(ink) > .09) ink = '#' + [1, 3, 5].map((i) => Math.floor(parseInt(ink.slice(i, i + 2), 16) * .95).toString(16).padStart(2, '0')).join('');
+  st.setProperty('--sel-ink', ink); // text on softly tinted, selected choices
   st.setProperty('--accent-deep', `color-mix(in srgb, ${x.from} 85%, ${x.ink === '#FFFFFF' ? 'black' : 'white'})`);
   try { localStorage.setItem('lt-accent', hex); } catch { /* storage off: the colour still comes from the database */ }
 }
