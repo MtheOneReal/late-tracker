@@ -334,7 +334,11 @@ document.addEventListener('submit', async (ev) => {
   if (ev.target.dataset.form !== 'signin') return; ev.preventDefault();
   const fd = new FormData(ev.target);
   try { await store.signIn(fd.get('email').trim(), fd.get('pw')); closeSheet(); S.tab = 'home'; render(); toast('Signed in. You can edit now.'); }
-  catch (e) { toast(e.message === 'not-owner' ? 'This account isn’t the owner.' : e.code === 'auth/network-request-failed' ? 'No internet connection.' : 'Wrong email or password.'); }
+  catch (e) {
+    const m = e.message === 'not-owner' ? 'This account isn’t the owner.' : e.code === 'auth/network-request-failed' ? 'Can’t connect. Check your internet.' : e.code === 'auth/too-many-requests' ? 'Too many tries. Wait a few minutes, then try again.' : /invalid|wrong|not-found/.test(e.code) ? 'Wrong email or password.' : `Couldn’t sign in (${e.code || e.message}).`;
+    const box = $('#sheet .err') || ev.target.insertBefore(Object.assign(document.createElement('p'), { className: 'err' }), $('.btns', ev.target));
+    box.setAttribute('role', 'alert'); box.textContent = m;
+  }
 });
 document.addEventListener('keydown', (ev) => {
   if (!F) return; if (ev.key === 'Escape') return closeSheet();
