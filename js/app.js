@@ -11,7 +11,7 @@ const times = (n) => `${n} ${n === 1 ? 'time' : 'times'}`;
 const uid = () => crypto.randomUUID().slice(0, 12);
 
 // Ready-made gradients: main colour -> second colour. Any other colour gets its second colour from autoTo().
-const PRESETS = { '#F2569B': '#FFA47C', '#6C9BFA': '#A78BFA', '#9B7BF0': '#F09AD8', '#FF9A62': '#FFD36E', '#2FB79A': '#8ADF8E', '#E9B824': '#FFE889', '#EF5B5B': '#FF9FB2', '#38B6E0': '#7FE3D4', '#7DB83A': '#D6E26A', '#C86BDB': '#FF8FB8', '#B07D5B': '#F0C49A', '#5B6B95': '#9DB8E8' };
+const PRESETS = { '#F2569B': '#FFA47C', '#6C9BFA': '#A78BFA', '#9B7BF0': '#F09AD8', '#FF9A62': '#FFD36E', '#2FB79A': '#8ADF8E', '#E9B824': '#FFE889', '#EF5B5B': '#FF9FB2', '#38B6E0': '#7FE3D4', '#7DB83A': '#D6E26A', '#C86BDB': '#FF8FB8', '#B07D5B': '#F0C49A', '#5B6B95': '#9DB8E8', '#44D62C': '#B4F461' };
 const COLORS = Object.keys(PRESETS);
 function autoTo(hex) { // same colour family, moved round the colour wheel and lighter
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
