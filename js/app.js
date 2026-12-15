@@ -48,7 +48,7 @@ const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n]
 /* ---------- state ---------- */
 const S = { people: null, entries: null, rounds: null, config: null, owner: false, error: null, tab: 'home', day: R.today(), month: R.today().slice(0, 7), range: 'round', openRound: null };
 let store = null;
-const cfg = () => ({ workdays: [1, 2, 3, 4, 5], daysOff: [], team: 'Production Team', ...((S.config || []).find((c) => c.id === 'app') || {}) });
+const cfg = () => ({ workdays: [1, 2, 3, 4, 5], daysOff: [], team: 'Production Team', accent: '#6B4DE0', ...((S.config || []).find((c) => c.id === 'app') || {}) });
 const strip = ({ id, ...d }) => d;
 const person = (id) => S.people.find((p) => p.id === id) || { id, name: 'Unknown', color: '#999999' };
 const current = () => S.rounds.filter((r) => !r.endDate).sort((a, b) => b.no - a.no)[0]
@@ -107,6 +107,27 @@ function ring(rank, t, round) {
   let dots = ''; for (let i = 0; i < 48; i++) { const a = i / 48 * 2 * Math.PI; dots += `<circle cx="${C + 91 * Math.cos(a)}" cy="${C + 91 * Math.sin(a)}" r="1.3"/>`; }
   return `<div class="ring"><svg viewBox="0 0 300 300" role="img" aria-label="${money(t.pot)} in the pot, split by person"><defs>${defs}</defs><g fill="#DCDCE4">${dots}</g><g fill="none" stroke-width="${w}"><circle cx="${C}" cy="${C}" r="${r}" stroke="#F1F1F4"/>${arcs}</g></svg>${marks}
   <div class="ring-mid"><span>In the pot</span><strong>${money(t.pot)}</strong><em>Round ${round.no} · ${times(t.lates)} late</em></div></div>`;
+}
+
+/* ---------- app colour ---------- */
+const ACCENTS = { '#6B4DE0': '#9A4FDE', '#C22E73': '#E0487F', '#3D5BC9': '#6B4DE0', '#0F7FA8': '#3D5BC9', '#12806A': '#2E8F4E', '#4B7F1E': '#12806A', '#B4540F': '#C22E73', '#C73A3A': '#C2410C', '#8A3DB8': '#C22E73', '#4C5B7A': '#6C7BA3' };
+// Dark and middle colours get white text, light colours get dark text, so buttons stay readable.
+function accentSet(hex) {
+  const a = safe(hex), light = lum(a) > .4;
+  const tune = (c) => { while (!light && lum(c) > .183) c = '#' + [1, 3, 5].map((i) => Math.floor(parseInt(c.slice(i, i + 2), 16) * .96).toString(16).padStart(2, '0')).join(''); return c; };
+  return { from: tune(a), to: tune(ACCENTS[a] || autoTo(a)), ink: light ? '#15131F' : '#FFFFFF' };
+}
+const accentGrad = (hex) => { const x = accentSet(hex); return `linear-gradient(120deg, ${x.from}, ${x.to})`; };
+function applyAccent(hex) {
+  const x = accentSet(hex), st = document.documentElement.style;
+  st.setProperty('--accent', x.from); st.setProperty('--accent-grad', accentGrad(hex)); st.setProperty('--on-accent', x.ink);
+  st.setProperty('--accent-deep', `color-mix(in srgb, ${x.from} 85%, ${x.ink === '#FFFFFF' ? 'black' : 'white'})`);
+  try { localStorage.setItem('lt-accent', hex); } catch { /* storage off: the colour still comes from the database */ }
+}
+try { const c = localStorage.getItem('lt-accent'); if (c) applyAccent(c); } catch { /* same */ }
+function accentPanel() {
+  const cur = safe(cfg().accent), own = !ACCENTS[cur];
+  return `<section class="panel"><h2>App colour</h2><div class="swatches">${Object.keys(ACCENTS).map((c) => `<button data-act="accent" data-v="${c}" style="background:${accentGrad(c)};color:${accentSet(c).ink}" aria-pressed="${c === cur}" aria-label="App colour ${c}">${c === cur ? ic('check') : ''}</button>`).join('')}<label class="anyc ${own ? 'on' : ''}" ${own ? `style="background:${accentGrad(cur)};color:${accentSet(cur).ink}"` : ''}><span class="vh">Pick any app colour</span><input type="color" data-in="accent" value="${cur}">${ic(own ? 'check' : 'plus')}</label></div><p class="hint">${ic('info')}Changes the buttons and selected items for everyone. The last circle picks any colour.</p></section>`;
 }
 
 /* ---------- screens ---------- */
@@ -190,7 +211,7 @@ function settings() {
   const rules = `<section class="panel"><h2>Fine rules</h2><table><thead><tr><th>Morning</th><th>Afternoon</th><th>Fine</th></tr></thead><tbody>${[0, 1, 2, 3, 4, 5, 6].map((s) => `<tr><td>${R.bandLabel('am', s)}</td><td>${R.bandLabel('pm', s)}</td><td><b>${money(R.fineFor(s))}</b></td></tr>`).join('')}</tbody></table><p class="hint">${ic('info')}Not paid the same day? It doubles every working day.</p></section>`;
   if (!S.owner) return `${head('Settings')}<div class="cols"><div>${rules}</div><div><section class="panel"><h2>Owner</h2>${item('signin', 'lock', '#E3E9FF', '#3D5BC9', 'Owner sign in', 'Only the owner can add or change lates')}</section></div></div>`;
   return `${head('Settings')}<div class="cols"><div><section class="panel"><h2>Team</h2>${[...S.people].sort((a, b) => !!a.hidden - !!b.hidden || a.name.localeCompare(b.name)).map((p) => `<button class="set ${p.hidden ? 'dim' : ''}" data-act="person" data-id="${p.id}">${avatar(p)}<span><b>${esc(p.name)}</b>${p.hidden ? '<small>Not on the team now</small>' : ''}</span>${ic('edit')}</button>`).join('')}${item('person', 'plus', '#FFE1EE', '#C22E73', 'Add a person')}</section>
-  <section class="panel"><h2>Working days</h2><div class="chips seven">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button class="chip" data-act="workday" data-d="${d}" aria-pressed="${c.workdays.includes(d)}">${DAYN[d]}</button>`).join('')}</div><p class="hint">${ic('info')}Unpaid fines double only on these days. For a holiday, open the Calendar, tap the day and choose “Mark as day off”.</p></section></div>
+  <section class="panel"><h2>Working days</h2><div class="chips seven">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button class="chip" data-act="workday" data-d="${d}" aria-pressed="${c.workdays.includes(d)}">${DAYN[d]}</button>`).join('')}</div><p class="hint">${ic('info')}Unpaid fines double only on these days. For a holiday, open the Calendar, tap the day and choose “Mark as day off”.</p></section>${accentPanel()}</div>
   <div>${rules}<section class="panel"><h2>Data</h2>${item('backup', 'down', '#DDF3E6', '#1F7A4C', 'Download backup', 'Everything, in one file')}${item('restore', 'up', '#E3E9FF', '#3D5BC9', 'Load a backup', 'Adds the file’s data to the app')}${item('signout', 'lock', '#F0F0F3', '#555', 'Sign out')}</section></div></div>`;
 }
 
@@ -200,6 +221,7 @@ function render() {
     el.innerHTML = `<p class="loading">${S.error === 'setup' ? 'Almost ready. The database isn’t connected yet.' : 'Can’t reach the database. Check your internet, then open the app again.'}</p>`; return;
   }
   if (!COLS.every((c) => S[c])) return;
+  applyAccent(cfg().accent);
   const nav = (k, i, l) => `<button data-act="tab" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}><i class="nav-${k}">${ic(i)}</i><span>${l}</span></button>`;
   el.className = S.owner ? 'is-owner' : '';
   el.innerHTML = `<main>${{ home, calendar, stats, history, settings }[S.tab]()}</main><nav>${nav('home', 'home', 'Home')}${nav('calendar', 'cal', 'Calendar')}${S.owner ? `<button class="fab" data-act="add" aria-label="Add late">${ic('plus')}<span>Add late</span></button>` : ''}${nav('stats', 'stats', 'Stats')}${nav('history', 'history', 'History')}</nav>`;
@@ -299,6 +321,7 @@ const A = {
   'save-person': () => { const n = F.p.name.trim(); if (!n) return fail('Enter a name.'); if (S.people.some((x) => x.id !== F.id && x.name.toLowerCase() === n.toLowerCase())) return fail('That name is already on the team.'); const op = { col: 'people', id: F.id || uid(), data: { name: n, color: F.p.color, hidden: !!F.p.hidden } }; closeSheet(); commit([op], `${n} saved`); },
   'del-person': () => { const id = F.id; ask('Delete this person?', `${F.p.name} has no lates recorded.`, 'Delete', () => commit([{ col: 'people', id, data: null }], 'Deleted')); },
   workday: (d) => { const w = cfg().workdays, n = +d.d; saveCfg({ workdays: w.includes(n) ? w.filter((x) => x !== n) : [...w, n] }); },
+  accent: (d) => { if (safe(d.v) !== safe(cfg().accent)) saveCfg({ accent: safe(d.v) }); },
   dayoff: () => { const o = cfg().daysOff; saveCfg({ daysOff: o.includes(S.day) ? o.filter((x) => x !== S.day) : [...o, S.day].sort() }); },
   meal: () => { if (!inRound(current().id).length) return toast('No lates in this round yet.'); openSheet({ kind: 'meal', title: 'Eat together', meal: '', endDate: R.today(), cost: '' }); },
   'end-round': () => {
@@ -325,7 +348,9 @@ document.addEventListener('input', (ev) => {
   else if (k === 'meal' || k === 'cost' || k === 'endDate') F[k] = v;
 });
 document.addEventListener('change', (ev) => {
-  const k = ev.target.dataset.in, v = ev.target.value; if (!F) return;
+  const k = ev.target.dataset.in, v = ev.target.value;
+  if (k === 'accent') return A.accent({ v });
+  if (!F) return;
   if (k === 'date' && v) A['f-date']({ v });
   if (k === 'paidDate') { F.e.paidDate = v || F.e.date; drawSheet(); }
   if (k === 'color') { F.p.color = v.toUpperCase(); drawSheet(); }
