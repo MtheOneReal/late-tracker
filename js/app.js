@@ -42,7 +42,8 @@ const I = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   down: '<path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>', up: '<path d="M12 16V5M7 9l5-5 5 5M4 20h16"/>',
   check: '<path d="m5 12 5 5L20 7"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  cam: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>'
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 
@@ -72,7 +73,16 @@ const topNames = (rank) => { const t = rank.filter((r) => r.n === rank[0]?.n); r
 const lum = (h) => { const c = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
 const inkOn = (c) => { const L = ends(c).map(lum); return 1.05 / (Math.max(...L) + .05) > (Math.min(...L) + .05) / .057 ? '#FFFFFF' : '#15131F'; }; // readable on both ends
 const initials = (n) => n.trim().split(/\s+/).map((w) => [...w][0]).slice(0, 2).join('').toUpperCase();
-const avatar = (p, cls = '') => `<span class="av ${cls}" style="background:${grad(p.color)};color:${inkOn(p.color)}">${esc(initials(p.name))}</span>`;
+const avatar = (p, cls = '') => (p.photo
+  ? `<span class="av ph ${cls}" style="background:${grad(p.color)}"><img src="${esc(p.photo)}" alt="" draggable="false"></span>`
+  : `<span class="av ${cls}" style="background:${grad(p.color)};color:${inkOn(p.color)}">${esc(initials(p.name))}</span>`);
+// Staff photo: centre-cropped square, small enough to live inside the person's database record.
+async function shrinkPhoto(file, size = 320) {
+  let src; try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }); }
+  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, side = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = size;
+  c.getContext('2d').drawImage(src, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
+  return c.toDataURL('image/jpeg', .82);
+}
 
 function payTag(e) {
   if (e.status !== 'paid') return `<span class="tag owe">${ic('wait')}Not paid</span>`;
@@ -119,6 +129,23 @@ function bars(rank, t, round) {
 let chart = 'ring'; try { chart = localStorage.getItem('lt-chart') === 'bars' ? 'bars' : 'ring'; } catch { /* storage off: start with the ring */ }
 const chartSwitch = () => `<div class="chart-top"><h2>Who paid</h2><div class="switch" role="group" aria-label="Chart type">${[['ring', 'pie', 'Ring chart'], ['bars', 'stats', 'Bar chart']].map(([k, i, l]) => `<button data-act="chart" data-k="${k}" aria-pressed="${chart === k}" aria-label="${l}" title="${l}">${ic(i)}</button>`).join('')}</div></div>`;
 
+
+const tiles = (t) => `<div class="tiles">${[['cash', 'ok', 'Collected', money(t.earned), ''], ['food', 'used', 'Used for food', money(t.used), ''], ['wait', 'owe', 'Not paid', money(t.unpaid), t.unpaid ? 'red' : '']].map(([i, k, l, v, c]) => `<span class="tile ${k}"><i>${ic(i)}</i><small>${l}</small><b class="${c}">${v}</b></span>`).join('')}</div>`;
+const medal = (i) => `<span class="pos p${i + 1}">${i + 1}</span>`;
+function board(rank, limit = 99) {
+  const max = rank[0]?.n || 1;
+  return rank.length ? `<div class="board">${rank.slice(0, limit).map((r, i) => `<div class="lb">${medal(i)}${avatar(r.p, 'md')}<div class="lb-main"><span class="lb-top"><b>${esc(r.p.name)}</b><em>${times(r.n)}</em></span><span class="bar"><u style="width:${r.n / max * 100}%;background:${grad(r.p.color, 90)}"></u></span><small>${money(r.paid)} paid${r.owed ? ` · <em class="red">${money(r.owed)} not paid</em>` : ''}</small></div></div>`).join('')}</div>` : '<p class="empty">No lates recorded.</p>';
+}
+function podium(rank) {
+  if (rank.length < 2) return '';
+  const order = rank.length >= 3 ? [1, 0, 2] : [1, 0];
+  return `<div class="podium">${order.map((i) => { const r = rank[i]; return `<div class="pod p${i + 1}">${i === 0 ? `<span class="crown">${ic('crown')}</span>` : ''}${avatar(r.p, i === 0 ? 'xl' : 'lg2')}<b>${esc(firstName(r.p))}</b><span class="stand" style="background:${grad(r.p.color, 180)};color:${inkOn(r.p.color)}">${medal(i)}<strong>${r.n}×</strong></span></div>`; }).join('')}</div>`;
+}
+function weekdays(list) {
+  const days = [1, 2, 3, 4, 5, 6, 0].filter((d) => cfg().workdays.includes(d)), n = days.map((d) => list.filter((e) => R.parse(e.date).getUTCDay() === d).length), mx = Math.max(...n, 1);
+  return `<div class="wk">${days.map((d, i) => `<div class="wkc ${n[i] === mx && mx > 0 ? 'max' : ''}"><b>${n[i]}</b><span class="wkbar"><u style="height:${Math.max(n[i] / mx * 100, 6)}%"></u></span><small>${DAYN[d]}</small></div>`).join('')}</div>`;
+}
+
 /* ---------- app colour ---------- */
 const ACCENTS = { '#6B4DE0': '#9A4FDE', '#C22E73': '#E0487F', '#3D5BC9': '#6B4DE0', '#0F7FA8': '#3D5BC9', '#12806A': '#2E8F4E', '#4B7F1E': '#12806A', '#B4540F': '#C22E73', '#C73A3A': '#C2410C', '#8A3DB8': '#C22E73', '#4C5B7A': '#6C7BA3' };
 // Dark and middle colours get white text, light colours get dark text, so buttons stay readable.
@@ -154,20 +181,22 @@ function week() {
   }).join('')}</div>`;
 }
 
+function hero(top, t, round) {
+  if (!top.n) return `<section class="hero calm"><div class="hero-text"><span class="hero-k">${ic('crown')}Late the most</span><strong class="hero-big">Nobody yet</strong><small>Keep it up, Round ${round.no} is clean</small></div></section>`;
+  return `<button class="hero" data-act="tab" data-tab="stats"><div class="hero-text"><span class="hero-k">${ic('crown')}Late the most</span><strong class="hero-big">${top.n}<em>${top.n === 1 ? 'time' : 'times'}</em></strong><b>${esc(top.names)}</b><small>Round ${round.no} · ${times(t.lates)} late in total</small></div><span class="hero-faces n${Math.min(top.list.length, 3)}">${top.list.slice(0, 3).map((p) => avatar(p, 'xl')).join('')}</span></button>`;
+}
 function home() {
   const r = current(), list = inRound(r.id), t = sum(list), rank = ranking(list), top = topNames(rank);
   const owe = list.filter((e) => e.status !== 'paid').sort(newest);
   return `<header class="top home-top"><span class="logo">${ic('wait')}</span><span class="hello"><small>${greet()}</small><b>${esc(cfg().team)}</b></span><button class="round-btn" data-act="tab" data-tab="settings" aria-label="Settings">${ic('gear')}</button></header>
   ${week()}
   <div class="cols"><div>
-    ${chartSwitch()}${chart === 'bars' ? bars(rank, t, r) : ring(rank, t, r)}
-    <div class="mini"><span><small>Collected</small><b>${money(t.earned)}</b></span><span><small>Used for food</small><b>${money(t.used)}</b></span><span><small>Not paid</small><b class="${t.unpaid ? 'red' : ''}">${money(t.unpaid)}</b></span></div>
+    ${hero(top, t, r)}${tiles(t)}
+    <div class="chart-top"><h2>Late ranking</h2><button class="link" data-act="tab" data-tab="stats">See all</button></div>${board(rank, 5)}
+    <button class="today" data-act="tab" data-tab="calendar"><i>${ic('sun')}</i><span><small>Late today · ${dayShort(R.today())}</small><b>${S.entries.filter((e) => e.date === R.today()).length || 'Nobody'}</b></span>${ic('next')}</button>
   </div><div>
-    <div class="cards">
-      <button class="card peach" data-act="tab" data-tab="stats"><span>Late the most</span><b>${top.n ? esc(top.names) : 'Nobody yet'}</b><small>${top.n ? times(top.n) + ' this round' : 'Keep it up'}</small><i>${ic('crown')}</i></button>
-      <button class="card lilac" data-act="tab" data-tab="calendar"><span>Late today</span><b>${S.entries.filter((e) => e.date === R.today()).length || 'Nobody'}</b><small>${dayShort(R.today())}</small><i>${ic('sun')}</i></button>
-    </div>
     ${S.owner ? `<button class="banner" data-act="meal"><span><b>Time to eat together?</b><small>Use the ${money(t.pot)} and start a new round</small></span><i>${ic('food')}</i></button>` : ''}
+    ${chartSwitch()}${chart === 'bars' ? bars(rank, t, r) : ring(rank, t, r)}
     ${owe.length ? `<h2>Not paid yet</h2><p class="hint">${ic('info')}The same fine is added every working day until paid</p>${rows(owe)}` : ''}
     <h2>Latest</h2>${rows(list.filter((e) => e.status === 'paid').sort(newest).slice(0, 5), 'No paid fines in this round yet.')}
   </div></div>`;
@@ -194,9 +223,10 @@ function calendar() {
 const split = (a, b) => { const t = a.v + b.v, p = t ? a.v / t * 100 : 50; return `<div class="split">${[[a, p], [b, 100 - p]].map(([x, pc]) => `<span style="flex:${Math.max(pc, t ? 0 : 50)} 0 0;background:${t ? x.c : '#EDEDF1'}"></span>`).join('')}</div><div class="split-key">${[a, b].map((x) => `<span><i style="background:${x.c}">${ic(x.i)}</i><span><small>${x.l}</small><b>${x.t}</b></span></span>`).join('')}</div>`; };
 
 function statBlocks(list) {
-  const rank = ranking(list), max = rank[0]?.n || 1, t = sum(list), am = list.filter((e) => e.half === 'am').length;
-  return `<div class="cols"><div><section class="panel"><h2>Who is late the most</h2>${rank.length ? rank.map((r, i) => `<div class="bar-row">${avatar(r.p)}<div><span class="bar-top"><b>${esc(r.p.name)}${i === 0 ? ic('crown') : ''}</b><b>${times(r.n)}</b></span><span class="bar"><u style="width:${r.n / max * 100}%;background:${grad(r.p.color, 90)}"></u></span><small>${money(r.paid)} paid${r.owed ? ` · <em class="red">${money(r.owed)} not paid</em>` : ''}</small></div></div>`).join('') : '<p class="empty">No lates recorded.</p>'}</section></div>
-  <div><section class="panel"><h2>Money</h2><div class="mini flat"><span><small>Collected</small><b>${money(t.earned)}</b></span><span><small>Used for food</small><b>${money(t.used)}</b></span><span><small>Not paid</small><b class="${t.unpaid ? 'red' : ''}">${money(t.unpaid)}</b></span></div></section>
+  const rank = ranking(list), t = sum(list), am = list.filter((e) => e.half === 'am').length;
+  return `<div class="cols"><div><section class="panel"><h2>Who is late the most</h2>${podium(rank)}${board(rank)}</section></div>
+  <div><section class="panel"><h2>Money</h2>${tiles(t)}</section>
+  <section class="panel"><h2>Which day is worst</h2>${list.length ? weekdays(list) : '<p class="empty">No lates recorded.</p>'}</section>
   <section class="panel"><h2>Bank or cash</h2>${split({ l: 'Bank', v: t.bank, t: money(t.bank), c: '#BBD3FF', i: 'bank' }, { l: 'Cash', v: t.cash, t: money(t.cash), c: '#BFE8CF', i: 'cash' })}${t.unknown ? `<p class="hint">${ic('info')}${money(t.unknown)} was paid without noting bank or cash</p>` : ''}</section>
   <section class="panel"><h2>Morning or afternoon</h2>${split({ l: 'Morning', v: am, t: times(am), c: '#FFD3B5', i: 'sun' }, { l: 'Afternoon', v: list.length - am, t: times(list.length - am), c: '#E0C8FB', i: 'sunset' })}</section></div></div>`;
 }
@@ -268,7 +298,7 @@ function entrySheet() {
 }
 function personSheet() {
   const p = F.p;
-  return `<div class="pv">${avatar({ name: p.name || '?', color: p.color }, 'lg')}</div><label>Name<input type="text" data-in="name" maxlength="40" value="${esc(p.name)}" placeholder="Full name"></label>
+  return `<div class="pv">${avatar({ name: p.name || '?', color: p.color, photo: p.photo }, 'lg')}<div class="pv-btns"><label class="chip pickph">${ic('cam')}${p.photo ? 'Change photo' : 'Add photo'}<input class="vh" type="file" accept="image/*" data-in="photo"></label>${p.photo ? `<button class="chip" data-act="p-nophoto">Remove</button>` : ''}</div></div><label>Name<input type="text" data-in="name" maxlength="40" value="${esc(p.name)}" placeholder="Full name"></label>
   <h3>Colour gradient</h3><div class="swatches">${COLORS.map((c) => { const by = S.people.find((x) => x.id !== F.id && x.color.toLowerCase() === c.toLowerCase()); return `<button data-act="p-color" data-v="${c}" style="background:${grad(c)};color:${inkOn(c)}" aria-pressed="${p.color.toLowerCase() === c.toLowerCase()}" aria-label="${c}${by ? ', used by ' + esc(by.name) : ''}">${p.color.toLowerCase() === c.toLowerCase() ? ic('check') : by ? esc(initials(by.name)) : ''}</button>`; }).join('')}<label class="anyc ${PRESETS[safe(p.color)] ? '' : 'on'}" ${PRESETS[safe(p.color)] ? '' : `style="background:${grad(p.color)};color:${inkOn(p.color)}"`}><span class="vh">Pick any colour</span><input type="color" data-in="color" value="${esc(p.color)}">${ic(PRESETS[safe(p.color)] ? 'plus' : 'check')}</label></div><p class="hint">The last circle picks any colour, and the app makes a matching gradient. Letters show who already uses a gradient.</p>
   ${F.id ? `<button class="chip" data-act="p-hide" aria-pressed="${!!p.hidden}">Not on the team now</button>` : ''}
   <div class="btns">${F.id && !S.entries.some((e) => e.personId === F.id) ? `<button class="btn danger" data-act="del-person">${ic('trash')}Delete</button>` : ''}<button class="btn dark wide" data-act="save-person">${F.id ? 'Save changes' : 'Add person'}</button></div>`;
@@ -330,8 +360,9 @@ const A = {
   'del-entry': () => { const id = F.id, e = F.e; ask('Delete this late?', `${person(e.personId).name}, ${dayLong(e.date)}. You can’t get it back.`, 'Delete', () => commit([{ col: 'entries', id, data: null }], 'Deleted')); },
   person: (d) => { const p = S.people.find((x) => x.id === d.id); const free = COLORS.find((c) => !S.people.some((x) => x.color.toLowerCase() === c.toLowerCase())) || COLORS[0]; openSheet({ kind: 'person', title: p ? 'Edit person' : 'Add a person', id: p?.id, p: p ? { ...p } : { name: '', color: free } }); },
   'p-color': (d) => { F.p.color = d.v; drawSheet(); },
+  'p-nophoto': () => { delete F.p.photo; drawSheet(); },
   'p-hide': () => { F.p.hidden = !F.p.hidden; drawSheet(); },
-  'save-person': () => { const n = F.p.name.trim(); if (!n) return fail('Enter a name.'); if (S.people.some((x) => x.id !== F.id && x.name.toLowerCase() === n.toLowerCase())) return fail('That name is already on the team.'); const op = { col: 'people', id: F.id || uid(), data: { name: n, color: F.p.color, hidden: !!F.p.hidden } }; closeSheet(); commit([op], `${n} saved`); },
+  'save-person': () => { const n = F.p.name.trim(); if (!n) return fail('Enter a name.'); if (S.people.some((x) => x.id !== F.id && x.name.toLowerCase() === n.toLowerCase())) return fail('That name is already on the team.'); const op = { col: 'people', id: F.id || uid(), data: { name: n, color: F.p.color, hidden: !!F.p.hidden, photo: F.p.photo || null } }; closeSheet(); commit([op], `${n} saved`); },
   'del-person': () => { const id = F.id; ask('Delete this person?', `${F.p.name} has no lates recorded.`, 'Delete', () => commit([{ col: 'people', id, data: null }], 'Deleted')); },
   workday: (d) => { const w = cfg().workdays, n = +d.d; saveCfg({ workdays: w.includes(n) ? w.filter((x) => x !== n) : [...w, n] }); },
   accent: (d) => { if (safe(d.v) !== safe(cfg().accent)) saveCfg({ accent: safe(d.v) }); },
@@ -357,7 +388,7 @@ document.addEventListener('input', (ev) => {
   const k = ev.target.dataset.in, v = ev.target.value; if (!k || !F) return;
   if (k === 'note') F.e.note = v;
   else if (k === 'custom') F.e.custom = v === '' ? NaN : +v;
-  else if (k === 'name') { F.p.name = v; const a = $('.pv .av'); if (a) a.textContent = initials(v || '?'); }
+  else if (k === 'name') { F.p.name = v; const a = $('.pv .av'); if (a && !F.p.photo) a.textContent = initials(v || '?'); }
   else if (k === 'meal' || k === 'cost' || k === 'endDate') F[k] = v;
 });
 document.addEventListener('change', (ev) => {
@@ -367,6 +398,7 @@ document.addEventListener('change', (ev) => {
   if (k === 'date' && v) A['f-date']({ v });
   if (k === 'paidDate') { F.e.paidDate = v || F.e.date; drawSheet(); }
   if (k === 'color') { F.p.color = v.toUpperCase(); drawSheet(); }
+  if (k === 'photo' && ev.target.files[0]) shrinkPhoto(ev.target.files[0]).then((u) => { F.p.photo = u; drawSheet(); }).catch(() => fail('That picture can’t be opened. Try another one.'));
 });
 document.addEventListener('submit', async (ev) => {
   if (ev.target.dataset.form !== 'signin') return; ev.preventDefault();
