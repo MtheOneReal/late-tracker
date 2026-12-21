@@ -202,6 +202,17 @@ function home() {
   </div></div>`;
 }
 
+// A small pie for a day with several people: one wedge each, sized by their lates, pulled slightly apart.
+const lighten = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k + 255 * (1 - k)).toString(16).padStart(2, '0')).join('');
+function pie(parts) {
+  const total = parts.reduce((n, [, v]) => n + v, 0), R0 = 47, pt = (a, r, dx, dy) => `${(50 + dx + r * Math.cos(a)).toFixed(2)} ${(50 + dy + r * Math.sin(a)).toFixed(2)}`;
+  let at = -Math.PI * .75; // first cut runs diagonally, so two people never look like a flat stripe
+  const paths = parts.map(([c, v]) => {
+    const a = at, b = (at += v / total * 2 * Math.PI), m = (a + b) / 2, dx = 2.6 * Math.cos(m), dy = 2.6 * Math.sin(m);
+    return `<path d='M${pt(0, 0, dx, dy)} L${pt(a, R0, dx, dy)} A${R0} ${R0} 0 ${b - a > Math.PI ? 1 : 0} 1 ${pt(b, R0, dx, dy)} Z' fill='${c}'/>`;
+  }).join('');
+  return `#fff url(&quot;data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>${paths}</svg>`)}&quot;) center / 100% no-repeat`;
+}
 function calendar() {
   const [y, m] = S.month.split('-').map(Number), first = `${S.month}-01`, lead = R.parse(first).getUTCDay(), days = new Date(Date.UTC(y, m, 0)).getUTCDate(), c = cfg(), t = R.today();
   let cells = '<span></span>'.repeat(lead); const ppl = new Set();
@@ -209,7 +220,7 @@ function calendar() {
     const d = `${S.month}-${String(i).padStart(2, '0')}`, es = S.entries.filter((e) => e.date === d), ids = [...new Set(es.map((e) => e.personId))];
     ids.forEach((x) => ppl.add(x));
     const tint = (x) => `color-mix(in srgb, ${esc(person(x).color)} 45%, white)`;
-    const bg = ids.length === 1 ? `background:linear-gradient(135deg, ${ends(person(ids[0]).color).map((x) => `color-mix(in srgb, ${x} 55%, white)`).join(', ')})` : ids.length ? `background:conic-gradient(${ids.map((x, k) => `${tint(x)} ${k / ids.length * 100}% ${(k + 1) / ids.length * 100}%`).join(',')})` : '';
+    const bg = ids.length === 1 ? `background:linear-gradient(135deg, ${ends(person(ids[0]).color).map((x) => `color-mix(in srgb, ${x} 55%, white)`).join(', ')})` : ids.length ? `background:${pie(ids.map((x) => [lighten(safe(person(x).color), .5), es.filter((e) => e.personId === x).length]))}` : '';
     cells += `<button class="cd ${ids.length ? 'has' : ''} ${d === S.day ? 'sel' : ''} ${d === t ? 'today' : ''} ${R.isWorkday(d, c) ? '' : 'off'} ${c.daysOff.includes(d) ? 'holiday' : ''}" data-act="day" data-day="${d}" aria-pressed="${d === S.day}" aria-label="${dayLong(d)}, ${es.length} late" style="${bg}">${i}${es.length > 1 ? `<sup>${es.length}</sup>` : ''}</button>`;
   }
   const list = S.entries.filter((e) => e.date === S.day).sort(newest), off = c.daysOff.includes(S.day), weekday = c.workdays.includes(R.parse(S.day).getUTCDay());
