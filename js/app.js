@@ -202,14 +202,14 @@ function home() {
   </div></div>`;
 }
 
-// A small pie for a day with several people: one wedge each, sized by their lates, pulled slightly apart.
+// A small pie for a day with several people: one wedge each, sized by their lates.
 const lighten = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k + 255 * (1 - k)).toString(16).padStart(2, '0')).join('');
 function pie(parts) {
-  const total = parts.reduce((n, [, v]) => n + v, 0), R0 = 47, pt = (a, r, dx, dy) => `${(50 + dx + r * Math.cos(a)).toFixed(2)} ${(50 + dy + r * Math.sin(a)).toFixed(2)}`;
+  const total = parts.reduce((n, [, v]) => n + v, 0), R0 = 50, pt = (a, r, dx, dy) => `${(50 + dx + r * Math.cos(a)).toFixed(2)} ${(50 + dy + r * Math.sin(a)).toFixed(2)}`;
   let at = -Math.PI * .75; // first cut runs diagonally, so two people never look like a flat stripe
   const paths = parts.map(([c, v]) => {
-    const a = at, b = (at += v / total * 2 * Math.PI), m = (a + b) / 2, dx = 2.6 * Math.cos(m), dy = 2.6 * Math.sin(m);
-    return `<path d='M${pt(0, 0, dx, dy)} L${pt(a, R0, dx, dy)} A${R0} ${R0} 0 ${b - a > Math.PI ? 1 : 0} 1 ${pt(b, R0, dx, dy)} Z' fill='${c}'/>`;
+    const a = at, b = (at += v / total * 2 * Math.PI), m = (a + b) / 2, dx = 0, dy = 0;
+    return `<path d='M${pt(0, 0, dx, dy)} L${pt(a, R0, dx, dy)} A${R0} ${R0} 0 ${b - a > Math.PI ? 1 : 0} 1 ${pt(b, R0, dx, dy)} Z' fill='${c}' stroke='${c}' stroke-width='.6'/>`;
   }).join('');
   return `#fff url(&quot;data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>${paths}</svg>`)}&quot;) center / 100% no-repeat`;
 }
