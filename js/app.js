@@ -48,7 +48,7 @@ const I = {
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 
 /* ---------- state ---------- */
-const S = { people: null, entries: null, rounds: null, config: null, owner: false, error: null, tab: 'home', day: R.today(), month: R.today().slice(0, 7), range: 'round', openRound: null };
+const S = { people: null, entries: null, rounds: null, config: null, owner: false, error: null, tab: 'home', day: R.today(), month: R.today().slice(0, 7), range: 'round', openRound: null, hist: { view: 'lates', period: 'all', who: null, from: R.today().slice(0, 8) + '01', to: R.today() } };
 let store = null;
 const cfg = () => ({ workdays: [1, 2, 3, 4, 5], daysOff: [], team: 'Production Team', accent: '#6B4DE0', ...((S.config || []).find((c) => c.id === 'app') || {}) });
 const strip = ({ id, ...d }) => d;
@@ -114,7 +114,7 @@ function ring(rank, t, round) {
   // Keep name labels from covering each other when some shares are small.
   const n = spots.length, min = Math.min(.62, 2 * Math.PI / n);
   for (let k = 0; n > 1 && k < 60; k++) spots.forEach((a, i) => { const b = spots[(i + 1) % n], d = b.mid + (i === n - 1 ? 2 * Math.PI : 0) - a.mid; if (d < min) { a.mid -= (min - d) / 2; b.mid += (min - d) / 2; } });
-  const marks = spots.map(({ x, mid }) => `<span class="bubble" style="left:${(C + r * Math.cos(mid)) / 3}%;top:${(C + r * Math.sin(mid)) / 3}%"><b>${esc(firstName(x.p))}</b><small>${money(x.pot).replace('.00', '')}</small></span>`).join('');
+  const marks = spots.map(({ x, mid }) => `<button class="bubble" data-act="who" data-id="${esc(x.p.id)}" aria-label="All lates by ${esc(x.p.name)}" style="left:${(C + r * Math.cos(mid)) / 3}%;top:${(C + r * Math.sin(mid)) / 3}%"><b>${esc(firstName(x.p))}</b><small>${money(x.pot).replace('.00', '')}</small></button>`).join('');
   let dots = ''; for (let i = 0; i < 48; i++) { const a = i / 48 * 2 * Math.PI; dots += `<circle cx="${C + 91 * Math.cos(a)}" cy="${C + 91 * Math.sin(a)}" r="1.3"/>`; }
   return `<div class="ring"><svg viewBox="0 0 300 300" role="img" aria-label="${money(t.pot)} in the pot, split by person"><defs>${defs}</defs><g fill="#DCDCE4">${dots}</g><g fill="none" stroke-width="${w}"><circle cx="${C}" cy="${C}" r="${r}" stroke="#F1F1F4"/>${arcs}</g></svg>${marks}
   <div class="ring-mid"><span>In the pot</span><strong>${money(t.pot)}</strong><em>Round ${round.no} · ${times(t.lates)} late</em></div></div>`;
@@ -123,7 +123,7 @@ function ring(rank, t, round) {
 function bars(rank, t, round) {
   const parts = rank.filter((x) => x.pot > 0).sort((a, b) => b.pot - a.pot), max = parts[0]?.pot || 1;
   return `<div class="colchart"><div class="col-head"><span>In the pot</span><strong>${money(t.pot)}</strong><em>Round ${round.no} · ${times(t.lates)} late</em></div>
-  ${parts.length ? `<div class="colwrap" tabindex="0" role="group" aria-label="Money in the pot by person">${parts.map((x) => `<div class="colx"><div><b>${money(x.pot).replace('.00', '')}</b><u style="height:calc((100% - 26px) * ${x.pot / max});background:${grad(x.p.color, 0)}"></u></div><span>${esc(firstName(x.p))}</span></div>`).join('')}</div>` : '<div class="colwrap none"><p>No money in the pot yet.</p></div>'}</div>`;
+  ${parts.length ? `<div class="colwrap" tabindex="0" role="group" aria-label="Money in the pot by person">${parts.map((x) => `<button class="colx" data-act="who" data-id="${esc(x.p.id)}" aria-label="All lates by ${esc(x.p.name)}"><div><b>${money(x.pot).replace('.00', '')}</b><u style="height:calc((100% - 26px) * ${x.pot / max});background:${grad(x.p.color, 0)}"></u></div><span>${esc(firstName(x.p))}</span></button>`).join('')}</div>` : '<div class="colwrap none"><p>No money in the pot yet.</p></div>'}</div>`;
 }
 // Ring or bars: each viewer's own choice, kept on their device.
 let chart = 'ring'; try { chart = localStorage.getItem('lt-chart') === 'bars' ? 'bars' : 'ring'; } catch { /* storage off: start with the ring */ }
@@ -134,12 +134,12 @@ const tiles = (t) => `<div class="tiles">${[['cash', 'ok', 'Collected', money(t.
 const medal = (i) => `<span class="pos p${i + 1}">${i + 1}</span>`;
 function board(rank, limit = 99) {
   const max = rank[0]?.n || 1;
-  return rank.length ? `<div class="board">${rank.slice(0, limit).map((r, i) => `<div class="lb">${medal(i)}${avatar(r.p, 'md')}<div class="lb-main"><span class="lb-top"><b>${esc(r.p.name)}</b><em>${times(r.n)}</em></span><span class="bar"><u style="width:${r.n / max * 100}%;background:${grad(r.p.color, 90)}"></u></span><small>${money(r.paid)} paid${r.owed ? ` · <em class="red">${money(r.owed)} not paid</em>` : ''}</small></div></div>`).join('')}</div>` : '<p class="empty">No lates recorded.</p>';
+  return rank.length ? `<div class="board">${rank.slice(0, limit).map((r, i) => `<button class="lb" data-act="who" data-id="${esc(r.p.id)}" aria-label="All lates by ${esc(r.p.name)}">${medal(i)}${avatar(r.p, 'md')}<div class="lb-main"><span class="lb-top"><b>${esc(r.p.name)}</b><em>${times(r.n)}</em></span><span class="bar"><u style="width:${r.n / max * 100}%;background:${grad(r.p.color, 90)}"></u></span><small>${money(r.paid)} paid${r.owed ? ` · <em class="red">${money(r.owed)} not paid</em>` : ''}</small></div>${ic('next')}</button>`).join('')}</div>` : '<p class="empty">No lates recorded.</p>';
 }
 function podium(rank) {
   if (rank.length < 2) return '';
   const order = rank.length >= 3 ? [1, 0, 2] : [1, 0];
-  return `<div class="podium">${order.map((i) => { const r = rank[i]; return `<div class="pod p${i + 1}">${i === 0 ? `<span class="crown">${ic('crown')}</span>` : ''}${avatar(r.p, i === 0 ? 'xl' : 'lg2')}<b>${esc(firstName(r.p))}</b><span class="stand" style="background:${grad(r.p.color, 180)};color:${inkOn(r.p.color)}">${medal(i)}<strong>${r.n}×</strong></span></div>`; }).join('')}</div>`;
+  return `<div class="podium">${order.map((i) => { const r = rank[i]; return `<button class="pod p${i + 1}" data-act="who" data-id="${esc(r.p.id)}" aria-label="All lates by ${esc(r.p.name)}">${i === 0 ? `<span class="crown">${ic('crown')}</span>` : ''}${avatar(r.p, i === 0 ? 'xl' : 'lg2')}<b>${esc(firstName(r.p))}</b><span class="stand" style="background:${grad(r.p.color, 180)};color:${inkOn(r.p.color)}">${medal(i)}<strong>${r.n}×</strong></span></button>`; }).join('')}</div>`;
 }
 function weekdays(list) {
   const days = [1, 2, 3, 4, 5, 6, 0].filter((d) => cfg().workdays.includes(d)), n = days.map((d) => list.filter((e) => R.parse(e.date).getUTCDay() === d).length), mx = Math.max(...n, 1);
@@ -183,7 +183,7 @@ function week() {
 
 function hero(top, t, round) {
   if (!top.n) return `<section class="hero calm"><div class="hero-text"><span class="hero-k">${ic('crown')}Late the most</span><strong class="hero-big">Nobody yet</strong><small>Keep it up, Round ${round.no} is clean</small></div></section>`;
-  return `<button class="hero" data-act="tab" data-tab="stats"><div class="hero-text"><span class="hero-k">${ic('crown')}Late the most</span><strong class="hero-big">${top.n}<em>${top.n === 1 ? 'time' : 'times'}</em></strong><b>${esc(top.names)}</b><small>Round ${round.no} · ${times(t.lates)} late in total</small></div><span class="hero-faces n${Math.min(top.list.length, 3)}">${top.list.slice(0, 3).map((p) => avatar(p, 'xl')).join('')}</span></button>`;
+  return `<button class="hero" ${top.list.length === 1 ? `data-act="who" data-id="${esc(top.list[0].id)}"` : 'data-act="tab" data-tab="stats"'}><div class="hero-text"><span class="hero-k">${ic('crown')}Late the most</span><strong class="hero-big">${top.n}<em>${top.n === 1 ? 'time' : 'times'}</em></strong><b>${esc(top.names)}</b><small>Round ${round.no} · ${times(t.lates)} late in total</small></div><span class="hero-faces n${Math.min(top.list.length, 3)}">${top.list.slice(0, 3).map((p) => avatar(p, 'xl')).join('')}</span></button>`;
 }
 function home() {
   const r = current(), list = inRound(r.id), t = sum(list), rank = ranking(list), top = topNames(rank);
@@ -232,7 +232,30 @@ function statBlocks(list) {
 }
 const stats = () => `${head('Stats')}<div class="seg" role="group" aria-label="Period">${[['round', `Round ${current().no}`], ['all', 'All time']].map(([k, l]) => `<button data-act="range" data-k="${k}" aria-pressed="${S.range === k}">${l}</button>`).join('')}</div>${statBlocks(S.range === 'round' ? inRound(current().id) : S.entries)}`;
 
+// History: every late, filtered by period, dates and person, newest first and grouped by month.
+const PERIODS = [['all', 'All time'], ['year', 'This year'], ['month', 'This month'], ['week', 'This week'], ['custom', 'Pick dates']];
+function histRange() {
+  const h = S.hist, t = R.today(), dow = (R.parse(t).getUTCDay() + 6) % 7; // weeks start on Monday
+  return { all: ['', ''], year: [t.slice(0, 5) + '01-01', t], month: [t.slice(0, 8) + '01', t], week: [R.addDays(t, -dow), t], custom: [h.from <= h.to ? h.from : h.to, h.from <= h.to ? h.to : h.from] }[h.period];
+}
 function history() {
+  const h = S.hist, tabs = `<div class="seg" role="group" aria-label="Show">${[['lates', 'All lates'], ['rounds', 'Team meals']].map(([k, l]) => `<button data-act="hview" data-k="${k}" aria-pressed="${h.view === k}">${l}</button>`).join('')}</div>`;
+  if (S.openRound || h.view === 'rounds') return S.openRound ? rounds() : `${head('History')}${tabs}${rounds()}`;
+  const [a, b] = histRange(), who = h.who && S.people.find((p) => p.id === h.who);
+  const inDates = S.entries.filter((e) => !a || (e.date >= a && e.date <= b));
+  const list = inDates.filter((e) => !who || e.personId === who.id).sort(newest), t = sum(list);
+  const ppl = [...S.people].filter((p) => !p.hidden || S.entries.some((e) => e.personId === p.id)).sort((x, y) => x.name.localeCompare(y.name));
+  const groups = []; list.forEach((e) => { const k = e.date.slice(0, 7); (groups.at(-1)?.k === k ? groups.at(-1).l : (groups.push({ k, l: [] }), groups.at(-1).l)).push(e); });
+  const label = { all: 'all time', year: 'this year', month: 'this month', week: 'this week', custom: null }[h.period] ?? `from ${dayShort(a)} to ${dayShort(b)}`;
+  return `${head('History')}${tabs}
+  <div class="filters"><div class="scrollx" role="group" aria-label="Period">${PERIODS.map(([k, l]) => `<button class="chip" data-act="hperiod" data-k="${k}" aria-pressed="${h.period === k}">${l}</button>`).join('')}</div>
+  ${h.period === 'custom' ? `<div class="two dates"><label>From<input type="date" data-in="hfrom" max="${R.today()}" value="${h.from}"></label><label>To<input type="date" data-in="hto" max="${R.today()}" value="${h.to}"></label></div>` : ''}
+  <div class="scrollx" role="group" aria-label="Person"><button class="chip" data-act="hwho" data-id="" aria-pressed="${!who}">Everyone</button>${ppl.map((p) => `<button class="chip who" data-act="hwho" data-id="${esc(p.id)}" aria-pressed="${who?.id === p.id}">${avatar(p, 'sm')}${esc(firstName(p))}</button>`).join('')}</div></div>
+  ${who ? `<section class="pcard">${avatar(who, 'lg2')}<span><b>${esc(who.name)}</b><small>${times(list.length)} late · ${label}</small></span><button class="round-btn sm" data-act="hwho" data-id="" aria-label="Show everyone">${ic('close')}</button></section>` : ''}
+  <div class="tiles">${[['wait', 'n', 'Lates', String(list.length), ''], ['cash', 'ok', 'Paid', money(t.earned), ''], ['wait', 'owe', 'Not paid', money(t.unpaid), t.unpaid ? 'red' : '']].map(([i, k, l, v, c]) => `<span class="tile ${k}"><i>${ic(i)}</i><small>${l}</small><b class="${c}">${v}</b></span>`).join('')}</div>
+  ${list.length ? groups.map((g) => { const gt = sum(g.l); return `<div class="mhead"><h2>${fmt(g.k + '-01', { month: 'long', year: 'numeric' })}</h2><small>${times(g.l.length)} · ${money(gt.earned + gt.unpaid)}</small></div>${rows(g.l)}`; }).join('') : `<p class="empty">${who ? `${esc(firstName(who))} wasn’t late ${label}.` : `Nobody was late ${label}.`}</p>`}`;
+}
+function rounds() {
   const done = S.rounds.filter((r) => r.endDate).sort((a, b) => b.no - a.no), cur = current();
   if (S.openRound) {
     const r = S.rounds.find((x) => x.id === S.openRound), list = inRound(r.id).sort(newest);
@@ -241,7 +264,7 @@ function history() {
     ${statBlocks(list)}<h2>All ${list.length} lates</h2>${rows(list, 'No lates in this round.')}
     ${S.owner && r === done[0] && !inRound(cur.id).length ? `<div class="btns"><button class="btn" data-act="reopen" data-id="${r.id}">Reopen this round</button></div>` : ''}`;
   }
-  return `${head('History')}<div class="rounds">
+  return `<div class="rounds">
   <button class="rcard live" data-act="tab" data-tab="home"><span class="rno">Round ${cur.no}<em>Now</em></span><b>${money(sum(inRound(cur.id)).pot)}</b><small>${times(inRound(cur.id).length)} late since ${dayShort(cur.startDate)}</small></button>
   ${done.map((r) => { const l = inRound(r.id), t = sum(l), top = topNames(ranking(l)); return `<button class="rcard" data-act="round" data-id="${r.id}"><span class="rno">Round ${r.no}<span class="avs">${top.list.slice(0, 3).map((p) => avatar(p, 'sm')).join('')}</span></span><b>${money(t.earned)}</b><small>${esc(r.meal || 'Team meal')} · ${dayShort(r.endDate)}</small><small>${top.n ? `${esc(top.names)} late the most (${times(top.n)})` : 'Nobody was late'}</small></button>`; }).join('')}</div>
   ${done.length ? '' : '<p class="empty">After your first team meal, the finished round is kept here.</p>'}`;
@@ -332,6 +355,10 @@ const A = {
   month: (d) => { const x = R.parse(S.month + '-01'); x.setUTCMonth(x.getUTCMonth() + +d.n); S.month = R.iso(x).slice(0, 7); render(); },
   chart: (d) => { chart = d.k; try { localStorage.setItem('lt-chart', chart); } catch { /* not remembered */ } render(); $(`[data-act=chart][data-k=${chart}]`)?.focus({ preventScroll: true }); },
   range: (d) => { S.range = d.k; render(); },
+  who: (d) => { Object.assign(S.hist, { view: 'lates', period: 'all', who: d.id }); S.tab = 'history'; S.openRound = null; render(); scrollTo(0, 0); },
+  hview: (d) => { S.hist.view = d.k; S.openRound = null; render(); },
+  hperiod: (d) => { S.hist.period = d.k; render(); },
+  hwho: (d) => { S.hist.who = d.id || null; render(); },
   round: (d) => { S.openRound = d.id || null; render(); scrollTo(0, 0); },
   close: closeSheet,
   yes: () => { const f = F.fn; closeSheet(); f(); },
@@ -394,6 +421,7 @@ document.addEventListener('input', (ev) => {
 document.addEventListener('change', (ev) => {
   const k = ev.target.dataset.in, v = ev.target.value;
   if (k === 'accent') return A.accent({ v });
+  if ((k === 'hfrom' || k === 'hto') && v) { S.hist[k === 'hfrom' ? 'from' : 'to'] = v; return render(); }
   if (!F) return;
   if (k === 'date' && v) A['f-date']({ v });
   if (k === 'paidDate') { F.e.paidDate = v || F.e.date; drawSheet(); }
