@@ -257,7 +257,7 @@ nav .fab { margin-top: -30px; }
 .filters { display: grid; gap: 10px; margin-bottom: 14px; }
 .scrollx { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; } .scrollx::-webkit-scrollbar { display: none; } .scrollx .chip { flex: none; }
 .dates { margin: 0; } .dates label { margin-top: 0 !important; }
-.pcard { display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 16px; margin-bottom: 14px; border-radius: 28px; background: var(--soft); border: 1px solid #fff; box-shadow: var(--glass-shadow); } .pcard > span { flex: 1; display: grid; min-width: 0; } .pcard b { font-size: 20px; font-weight: 700; }
+.pcard { display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 16px; margin-bottom: 14px; border-radius: 28px; background: var(--soft); border: 1px solid #fff; box-shadow: var(--glass-shadow); } .pcard > span:not(.av) { flex: 1; display: grid; min-width: 0; } .pcard > .av { flex: none; } .pcard b { font-size: 20px; font-weight: 700; }
 .tile.n i { background: var(--sel); color: var(--sel-ink); }
 .mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 22px 0 10px; } .mhead h2 { margin: 0; }
 button.lb { width: 100%; text-align: left; } button.lb:hover { background: #fff; } .lb > .ic { color: var(--mute); }
